@@ -12,9 +12,74 @@ datasource db {
   provider = "postgresql"
 }
 
-model Zapato {
-  id          Int    @id @default(autoincrement())
-  estilo      String
-  talla       Int
-  existencias Int
+enum TipoMovimiento {
+  ENTRADA
+  SALIDA
+  VENTA
+  TRASPASO_ENTRADA
+  TRASPASO_SALIDA
+  AJUSTE
+}
+
+model Almacen {
+  id          Int                    @id @default(autoincrement())
+  nombre      String                 @unique
+  activo      Boolean                @default(true)
+  existencias Existencia[]
+  movimientos MovimientoInventario[]
+}
+
+model Producto {
+  id                    Int        @id @default(autoincrement())
+  nombre                String     @unique
+  descripcion           String?
+  precioMenudeoCentavos Int
+  imagenUrl             String?
+  activo                Boolean    @default(true)
+  creadoEn              DateTime   @default(now())
+  actualizadoEn         DateTime   @updatedAt
+  variantes             Variante[]
+}
+
+model Variante {
+  id           Int                    @id @default(autoincrement())
+  productoId   Int
+  producto     Producto               @relation(fields: [productoId], references: [id])
+  talla        Float
+  codigoBarras String                 @unique
+  existencias  Existencia[]
+  movimientos  MovimientoInventario[]
+
+  @@unique([productoId, talla])
+}
+
+model Existencia {
+  id         Int      @id @default(autoincrement())
+  varianteId Int
+  variante   Variante @relation(fields: [varianteId], references: [id])
+  almacenId  Int
+  almacen    Almacen  @relation(fields: [almacenId], references: [id])
+  cantidad   Int      @default(0)
+
+  @@unique([varianteId, almacenId])
+}
+
+model MovimientoInventario {
+  id         Int            @id @default(autoincrement())
+  varianteId Int
+  variante   Variante       @relation(fields: [varianteId], references: [id])
+  almacenId  Int
+  almacen    Almacen        @relation(fields: [almacenId], references: [id])
+  tipo       TipoMovimiento
+  cantidad   Int
+  motivo     String?
+  creadoEn   DateTime       @default(now())
+}
+
+model OfertaMayoreo {
+  id                  Int     @id @default(autoincrement())
+  paresMinimos        Int     @unique
+  descuentoPorcentaje Float
+  admiteExtraEfectivo Boolean @default(true)
+  activa              Boolean @default(true)
 }
